@@ -33,7 +33,8 @@ internal object UserPreferencesProtoSerializer : Serializer<UserPreferencesProto
             lastUsedAudioCaptureMode = AudioCaptureModeProto.Microphone
             useAltDeviceSoundSource = Build.VERSION.SDK_INT < Build.VERSION_CODES.Q
             fallbackPolicy = fallbackPolicyProto {
-                noMatches = UserPreferencesProto.FallbackActionProto.IGNORE
+                // Keep unrecognized recordings in the queue so that they can be evaluated later
+                noMatches = UserPreferencesProto.FallbackActionProto.SAVE
                 badConnection = UserPreferencesProto.FallbackActionProto.SAVE_AND_LAUNCH
                 anotherFailure = UserPreferencesProto.FallbackActionProto.SAVE
             }
@@ -99,6 +100,7 @@ internal object UserPreferencesProtoSerializer : Serializer<UserPreferencesProto
             themeMode = UserPreferencesProto.ThemeModeProto.FOLLOW_SYSTEM
             usePureBlackForDarkTheme = false
             hasDoneRequiredMusicServicesMigration = true
+            hasDoneKeepUnrecognizedRecordingsMigration = true
             autoBackup = autoBackupPreferencesProto {
                 enabled = false
                 treeUri = ""

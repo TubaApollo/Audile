@@ -149,7 +149,9 @@ message UserPreferencesProto {
 
   LyricsTranslationConfigProto lyrics_translation_config = 58;
 
-  // NEXT AVAILABLE ID: 61
+  bool has_done_keep_unrecognized_recordings_migration = 61;
+
+  // NEXT AVAILABLE ID: 62
 
 }
 
