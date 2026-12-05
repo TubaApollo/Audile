@@ -2,6 +2,7 @@ package com.mrsep.musicrecognizer.feature.library.presentation.library
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.*
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
@@ -11,19 +12,22 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.mrsep.musicrecognizer.core.domain.preferences.TrackFilter
 import com.mrsep.musicrecognizer.core.ui.components.LoadingStub
+import com.mrsep.musicrecognizer.core.ui.components.ScrollToTopFloatingActionButton
 import com.mrsep.musicrecognizer.core.ui.components.rememberMultiSelectionState
+import com.mrsep.musicrecognizer.core.ui.components.rememberScrollToTopNestedScrollConnection
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun LibraryScreen(
-    onTrackClick: (trackId: String) -> Unit,
-    onTrackSearchClick: () -> Unit,
+    onNavigateToTrack: (trackId: String) -> Unit,
+    onNavigateToLibrarySearch: () -> Unit,
     viewModel: LibraryViewModel = hiltViewModel()
 ) {
     val scope = rememberCoroutineScope()
@@ -60,7 +64,7 @@ internal fun LibraryScreen(
                 isMultiselectEnabled = multiSelectionState.hasSelected,
                 selectedCount = multiSelectionState.selectedCount,
                 totalCount = uiState.trackList.size,
-                onSearchClick = onTrackSearchClick,
+                onSearchClick = onNavigateToLibrarySearch,
                 onFilterClick = { showFilterBottomSheet = !showFilterBottomSheet },
                 onDeleteClick = { showDeleteDialog = true },
                 onSelectAll = { multiSelectionState.select(uiState.trackList.map { it.id }) },
@@ -72,20 +76,59 @@ internal fun LibraryScreen(
                 onSetAllViewed = viewModel::setAllViewed,
                 scrollBehavior = topBarBehaviour
             )
+            val lazyGridState = rememberLazyGridState()
+            val lazyListState = rememberLazyListState()
+            val scrollToTopConnection = rememberScrollToTopNestedScrollConnection()
+            var syncScrollOnLayoutChange by remember { mutableStateOf(false) }
+            SideEffect(uiState.useGridLayout) {
+                if (!syncScrollOnLayoutChange) {
+                    syncScrollOnLayoutChange = true
+                    return@SideEffect
+                }
+                if (uiState.useGridLayout) {
+                    val anchorIndex = lazyListState.firstVisibleItemIndex
+                    if (lazyGridState.firstVisibleItemIndex != anchorIndex) {
+                        lazyGridState.requestScrollToItem(anchorIndex)
+                    }
+                } else {
+                    val anchorIndex = lazyGridState.firstVisibleItemIndex
+                    if (lazyListState.firstVisibleItemIndex != anchorIndex) {
+                        lazyListState.requestScrollToItem(anchorIndex)
+                    }
+                }
+            }
             Box(
                 contentAlignment = Alignment.Center,
-                modifier = Modifier.fillMaxSize()
+                modifier = Modifier
+                    .nestedScroll(scrollToTopConnection)
+                    .clipToBounds()
+                    .fillMaxSize()
             ) {
                 var newFilterApplied by rememberSaveable { mutableStateOf(false) }
+                LaunchedEffect(uiState.trackFilter, uiState.useGridLayout) {
+                    if (!newFilterApplied) return@LaunchedEffect
+                    if (uiState.useGridLayout) {
+                        lazyListState.requestScrollToItem(0)
+                        lazyGridState.animateScrollToItem(0)
+                    } else {
+                        lazyGridState.requestScrollToItem(0)
+                        lazyListState.animateScrollToItem(0)
+                    }
+                    topBarBehaviour.state.contentOffset = 0f
+                    newFilterApplied = false
+                }
                 AnimatedContent(
                     targetState = uiState.useGridLayout,
-                    label = "Layout"
+                    transitionSpec = {
+                        fadeIn(animationSpec = tween(220, delayMillis = 90))
+                            .togetherWith(fadeOut(animationSpec = tween(90)))
+                    },
+                    label = "Layout",
                 ) { useGrid ->
                     if (useGrid) {
-                        val lazyGridState = rememberLazyGridState()
                         TrackLazyGrid(
                             trackList = uiState.trackList,
-                            onTrackClick = onTrackClick,
+                            onTrackClick = onNavigateToTrack,
                             lazyGridState = lazyGridState,
                             multiSelectionState = multiSelectionState,
                             showRecognitionDate = uiState.showRecognitionDate,
@@ -93,18 +136,10 @@ internal fun LibraryScreen(
                                 .nestedScroll(topBarBehaviour.nestedScrollConnection)
                                 .fillMaxSize()
                         )
-                        LaunchedEffect(uiState.trackFilter) {
-                            if (newFilterApplied) {
-                                lazyGridState.animateScrollToItem(0)
-                                topBarBehaviour.state.contentOffset = 0f
-                                newFilterApplied = false
-                            }
-                        }
                     } else {
-                        val lazyListState = rememberLazyListState()
                         TrackLazyColumn(
                             trackList = uiState.trackList,
-                            onTrackClick = onTrackClick,
+                            onTrackClick = onNavigateToTrack,
                             lazyListState = lazyListState,
                             multiSelectionState = multiSelectionState,
                             showRecognitionDate = uiState.showRecognitionDate,
@@ -112,13 +147,6 @@ internal fun LibraryScreen(
                                 .nestedScroll(topBarBehaviour.nestedScrollConnection)
                                 .fillMaxSize()
                         )
-                        LaunchedEffect(uiState.trackFilter) {
-                            if (newFilterApplied) {
-                                lazyListState.animateScrollToItem(0)
-                                topBarBehaviour.state.contentOffset = 0f
-                                newFilterApplied = false
-                            }
-                        }
                     }
                 }
                 androidx.compose.animation.AnimatedVisibility(
@@ -145,7 +173,19 @@ internal fun LibraryScreen(
                     )
                 }
 
-                val filterSheetState = rememberModalBottomSheetState(true)
+                ScrollToTopFloatingActionButton(
+                    scrollConnection = scrollToTopConnection,
+                    lazyListState = lazyListState,
+                    lazyGridState = lazyGridState,
+                    useGridLayout = uiState.useGridLayout,
+                    onScrolledToStart = { topBarBehaviour.state.contentOffset = 0f },
+                    modifier = Modifier.align(Alignment.BottomEnd),
+                )
+
+                val filterSheetState = rememberBottomSheetState(
+                    initialValue = SheetValue.Hidden,
+                    enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
+                )
 
                 fun hideFilterSheet(newTrackFilter: TrackFilter) {
                     scope.launch { filterSheetState.hide() }.invokeOnCompletion {

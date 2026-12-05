@@ -9,9 +9,10 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -36,6 +37,7 @@ import com.mrsep.musicrecognizer.core.common.util.getAppVersionCode
 import com.mrsep.musicrecognizer.core.common.util.getAppVersionName
 import com.mrsep.musicrecognizer.core.ui.components.preferences.PreferenceClickableItem
 import com.mrsep.musicrecognizer.core.ui.components.preferences.PreferenceGroup
+import com.mrsep.musicrecognizer.core.ui.util.copyTextToClipboard
 import com.mrsep.musicrecognizer.core.ui.util.openUrlImplicitly
 import com.mrsep.musicrecognizer.core.strings.R as StringsR
 import com.mrsep.musicrecognizer.core.ui.R as UiR
@@ -46,6 +48,7 @@ private const val SHAZAM_URL = "https://www.shazam.com/company/"
 private const val ODESLI_URL = "https://odesli.co/"
 private const val GITHUB_REPO_URL = "https://github.com/AudileTeam/Audile"
 private const val PRIVACY_POLICY_URL = "https://github.com/AudileTeam/Audile/blob/master/PRIVACY.md"
+private const val WEBLATE_URL = "https://hosted.weblate.org/engage/audile/"
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -56,7 +59,10 @@ internal fun AboutScreen(
 ) {
     val context = LocalContext.current
     val topBarBehavior = TopAppBarDefaults.pinnedScrollBehavior()
-    val donationSheetState = rememberModalBottomSheetState(true)
+    val donationSheetState = rememberBottomSheetState(
+        initialValue = SheetValue.Hidden,
+        enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
+    )
     var showDonationBottomSheet by rememberSaveable { mutableStateOf(false) }
     val version = rememberSaveable {
         context.getAppVersionName() ?: context.getAppVersionCode().toString()
@@ -100,17 +106,25 @@ internal fun AboutScreen(
                 PreferenceClickableItem(
                     title = stringResource(StringsR.string.about_pref_title_github_repo),
                     subtitle = stringResource(StringsR.string.about_pref_subtitle_github_repo),
-                    onItemClick = { context.openUrlImplicitly(GITHUB_REPO_URL) }
+                    onItemClick = { context.openUrlImplicitly(GITHUB_REPO_URL) },
+                    onItemLongClick = { context.copyTextToClipboard(GITHUB_REPO_URL) },
                 )
                 PreferenceClickableItem(
                     title = stringResource(StringsR.string.about_pref_title_privacy_policy),
                     subtitle = stringResource(StringsR.string.about_pref_subtitle_privacy_policy),
-                    onItemClick = { context.openUrlImplicitly(PRIVACY_POLICY_URL) }
+                    onItemClick = { context.openUrlImplicitly(PRIVACY_POLICY_URL) },
+                    onItemLongClick = { context.copyTextToClipboard(PRIVACY_POLICY_URL) },
                 )
                 PreferenceClickableItem(
                     title = stringResource(StringsR.string.about_pref_title_donation),
                     subtitle = stringResource(StringsR.string.about_pref_subtitle_donation),
                     onItemClick = { showDonationBottomSheet = true }
+                )
+                PreferenceClickableItem(
+                    title = stringResource(StringsR.string.about_pref_title_translations),
+                    subtitle = stringResource(StringsR.string.about_pref_subtitle_translations),
+                    onItemClick = { context.openUrlImplicitly(WEBLATE_URL) },
+                    onItemLongClick = { context.copyTextToClipboard(WEBLATE_URL) },
                 )
                 PreferenceClickableItem(
                     title = stringResource(StringsR.string.about_pref_title_third_licenses),
@@ -129,22 +143,26 @@ internal fun AboutScreen(
                 PreferenceClickableItem(
                     title = stringResource(StringsR.string.audd),
                     subtitle = stringResource(StringsR.string.about_purpose_recognition_service),
-                    onItemClick = { context.openUrlImplicitly(AUDD_URL) }
+                    onItemClick = { context.openUrlImplicitly(AUDD_URL) },
+                    onItemLongClick = { context.copyTextToClipboard(AUDD_URL) },
                 )
                 PreferenceClickableItem(
                     title = stringResource(StringsR.string.acr_cloud),
                     subtitle = stringResource(StringsR.string.about_purpose_recognition_service),
-                    onItemClick = { context.openUrlImplicitly(ACR_CLOUD_URL) }
+                    onItemClick = { context.openUrlImplicitly(ACR_CLOUD_URL) },
+                    onItemLongClick = { context.copyTextToClipboard(ACR_CLOUD_URL) },
                 )
                 PreferenceClickableItem(
                     title = stringResource(StringsR.string.shazam),
                     subtitle = stringResource(StringsR.string.about_purpose_recognition_service),
-                    onItemClick = { context.openUrlImplicitly(SHAZAM_URL) }
+                    onItemClick = { context.openUrlImplicitly(SHAZAM_URL) },
+                    onItemLongClick = { context.copyTextToClipboard(SHAZAM_URL) },
                 )
                 PreferenceClickableItem(
                     title = stringResource(StringsR.string.odesli),
                     subtitle = stringResource(StringsR.string.about_purpose_track_links_service),
-                    onItemClick = { context.openUrlImplicitly(ODESLI_URL) }
+                    onItemClick = { context.openUrlImplicitly(ODESLI_URL) },
+                    onItemLongClick = { context.copyTextToClipboard(ODESLI_URL) },
                 )
             }
         }

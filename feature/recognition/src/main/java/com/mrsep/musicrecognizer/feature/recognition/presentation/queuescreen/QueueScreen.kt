@@ -29,10 +29,11 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.mrsep.musicrecognizer.core.ui.components.LoadingStub
+import com.mrsep.musicrecognizer.core.ui.components.ScrollToTopFloatingActionButton
 import com.mrsep.musicrecognizer.core.ui.components.rememberMultiSelectionState
+import com.mrsep.musicrecognizer.core.ui.components.rememberScrollToTopNestedScrollConnection
 import com.mrsep.musicrecognizer.feature.recognition.presentation.model.PlayerStatusUi
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun QueueScreen(
     viewModel: QueueScreenViewModel = hiltViewModel(),
@@ -99,20 +100,46 @@ internal fun QueueScreen(
                     scrollBehavior = topBarBehaviour,
                 )
                 var pausePopupHeight by remember { mutableStateOf(0.dp) }
+                val lazyListState = rememberLazyListState()
+                val lazyGridState = rememberLazyGridState()
+                val scrollToTopConnection = rememberScrollToTopNestedScrollConnection()
+                var syncScrollOnLayoutChange by remember { mutableStateOf(false) }
+                SideEffect(uiState.useGridLayout) {
+                    if (!syncScrollOnLayoutChange) {
+                        syncScrollOnLayoutChange = true
+                        return@SideEffect
+                    }
+                    if (uiState.useGridLayout) {
+                        val anchorIndex = lazyListState.firstVisibleItemIndex
+                        if (lazyGridState.firstVisibleItemIndex != anchorIndex) {
+                            lazyGridState.requestScrollToItem(anchorIndex)
+                        }
+                    } else {
+                        val anchorIndex = lazyGridState.firstVisibleItemIndex
+                        if (lazyListState.firstVisibleItemIndex != anchorIndex) {
+                            lazyListState.requestScrollToItem(anchorIndex)
+                        }
+                    }
+                }
                 Box(
                     contentAlignment = Alignment.Center,
                     modifier = Modifier
                         .weight(1f)
                         .fillMaxWidth()
-                        .clipToBounds(),
+                        .clipToBounds()
+                        .nestedScroll(scrollToTopConnection),
                 ) {
                     AnimatedContent(
                         targetState = uiState.useGridLayout,
-                        label = "Layout"
+                        transitionSpec = {
+                            fadeIn(animationSpec = tween(220, delayMillis = 90))
+                                .togetherWith(fadeOut(animationSpec = tween(90)))
+                        },
+                        label = "Layout",
                     ) { useGrid ->
                         if (useGrid) {
                             RecognitionLazyGrid(
-                                lazyGridState = rememberLazyGridState(),
+                                lazyGridState = lazyGridState,
                                 recognitionList = uiState.recognitionList,
                                 showCreationDate = uiState.showCreationDate,
                                 multiSelectionState = multiSelectionState,
@@ -131,7 +158,7 @@ internal fun QueueScreen(
                             )
                         } else {
                             RecognitionLazyColumn(
-                                lazyListState = rememberLazyListState(),
+                                lazyListState = lazyListState,
                                 recognitionList = uiState.recognitionList,
                                 showCreationDate = uiState.showCreationDate,
                                 multiSelectionState = multiSelectionState,
@@ -161,6 +188,17 @@ internal fun QueueScreen(
                                 .fillMaxSize()
                         )
                     }
+
+                    ScrollToTopFloatingActionButton(
+                        scrollConnection = scrollToTopConnection,
+                        lazyListState = lazyListState,
+                        lazyGridState = lazyGridState,
+                        useGridLayout = uiState.useGridLayout,
+                        onScrolledToStart = { topBarBehaviour.state.contentOffset = 0f },
+                        modifier = Modifier
+                            .align(Alignment.BottomEnd)
+                            .padding(bottom = pausePopupHeight),
+                    )
 
                     val slideSpec = tween<IntOffset>(250, easing = FastOutSlowInEasing)
                     val fadeSpec = tween<Float>(200, easing = FastOutSlowInEasing)

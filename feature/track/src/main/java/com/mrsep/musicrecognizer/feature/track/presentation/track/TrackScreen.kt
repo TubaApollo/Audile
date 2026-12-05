@@ -46,13 +46,15 @@ import com.mrsep.musicrecognizer.core.strings.R as StringsR
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun TrackScreen(
-    viewModel: TrackViewModel = hiltViewModel(),
+    route: TrackRoute,
     isExpandedScreen: Boolean,
-    isRetryAllowed: Boolean,
     onBackPressed: () -> Unit,
     onNavigateToLyricsScreen: (trackId: String) -> Unit,
     onRetryRequested: () -> Unit,
     onTrackDeleted: () -> Unit,
+    viewModel: TrackViewModel = hiltViewModel<TrackViewModel, TrackViewModel.Factory>(
+        creationCallback = { factory -> factory.create(route) },
+    ),
 ) {
     val screenUiState by viewModel.uiStateStream.collectAsStateWithLifecycle()
     val topBarBehaviour = TopAppBarDefaults.pinnedScrollBehavior()
@@ -92,8 +94,14 @@ internal fun TrackScreen(
             var showShareSheet by rememberSaveable { mutableStateOf(false) }
             var showSearchBottomSheet by rememberSaveable { mutableStateOf(false) }
 
-            val shareSheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-            val searchSheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+            val shareSheetState = rememberBottomSheetState(
+                initialValue = SheetValue.Hidden,
+                enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
+            )
+            val searchSheetState = rememberBottomSheetState(
+                initialValue = SheetValue.Hidden,
+                enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
+            )
             fun hideShareSheet() {
                 scope.launch { shareSheetState.hide() }.invokeOnCompletion {
                     if (!shareSheetState.isVisible) showShareSheet = false
@@ -185,7 +193,7 @@ internal fun TrackScreen(
                                     isFavorite = uiState.track.isFavorite,
                                     isLyricsAvailable = uiState.track.lyrics != null,
                                     isLyricsLoading = uiState.isLyricsFetcherRunning,
-                                    isRetryAllowed = isRetryAllowed,
+                                    isRetryAllowed = route.allowRetry,
                                     onFavoriteClick = {
                                         viewModel.setFavorite(uiState.track.id, !uiState.track.isFavorite)
                                     },

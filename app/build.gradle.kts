@@ -23,8 +23,8 @@ android {
 
     defaultConfig {
         applicationId = "com.mrsep.musicrecognizer"
-        versionCode = 51
-        versionName = "1.20.0"
+        versionCode = 52
+        versionName = "1.21.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
@@ -99,8 +99,14 @@ dependencies {
     implementation(projects.feature.backup)
     implementation(projects.feature.developerMode)
 
-    implementation(libs.androidx.navigation.compose)
-    implementation(libs.androidx.hilt.navigation.compose)
+    implementation(libs.androidx.navigation3.runtime)
+    implementation(libs.androidx.navigation3.ui)
+    implementation(libs.androidx.navigationevent)
+    implementation(libs.androidx.navigationevent.android)
+    implementation(libs.androidx.navigationevent.compose)
+
+    implementation(libs.androidx.lifecycle.viewmodel.navigation3)
+    implementation(libs.kotlinx.serializationCore)
 
     implementation(libs.androidx.core)
     implementation(libs.androidx.core.splashscreen)

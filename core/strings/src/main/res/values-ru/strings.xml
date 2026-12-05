@@ -31,6 +31,7 @@
     <!-- General use -->
     <string name="nav_back">Назад</string>
     <string name="nav_forward">Вперед</string>
+    <string name="scroll_to_top">Прокрутить вверх</string>
     <string name="loading">Загрузка</string>
     <string name="apply">Применить</string>
     <string name="applied">Применено</string>
@@ -246,7 +247,9 @@
     <string name="pref_title_music_services_links">Ссылки на музыкальные сервисы</string>
     <string name="pref_subtitle_format_more_services">"%1$s и ещё %2$d"</string>
     <string name="pref_subtitle_no_selected_services">Не показывать ссылки</string>
-    <string name="music_services_links_dialog">Выберите музыкальные сервисы, для которых вы бы хотели видеть веб-ссылки (если они доступны):</string>
+    <string name="music_services_links_dialog">Выберите сервисы, для которых вы бы хотели видеть трек-ссылки:</string>
+    <string name="music_services_links_extra_lookup">Включайте только нужные сервисы. Некоторые добавляют дополнительный поиск после распознавания.</string>
+    <string name="music_services_links_order">Кнопки на экране трека отображаются в этом порядке.</string>
     <string name="pref_group_misc">Разное</string>
     <string name="pref_title_vibration_feedback">Вибрация</string>
     <string name="vibration_feedback_dialog_title">Вибрация</string>
@@ -359,6 +362,8 @@
     <string name="about_pref_title_donation">Пожертвование</string>
     <string name="about_pref_subtitle_donation">Поддержать проект</string>
     <string name="about_pref_donation_message">Это приложение полностью бесплатно, оно не показывает рекламу и не монетизируется никаким другим образом. Чтобы поддержать дальнейшую разработку или просто сказать спасибо разработчику, вы можете сделать пожертвование. Спасибо за вашу поддержку!</string>
+    <string name="about_pref_title_translations">Переводы</string>
+    <string name="about_pref_subtitle_translations">Помочь перевести приложение на ваш язык</string>
     <string name="notification_title_match_found">Песня найдена!</string>
     <string name="notification_button_disable_service">Отключить</string>
     <string name="notification_button_show_lyrics">Текст песни</string>

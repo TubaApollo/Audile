@@ -13,6 +13,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
@@ -35,7 +36,6 @@ import com.mrsep.musicrecognizer.feature.preferences.presentation.serviceconfig.
 import com.mrsep.musicrecognizer.feature.preferences.presentation.serviceconfig.rememberAuddPreferencesState
 import com.mrsep.musicrecognizer.core.strings.R as StringsR
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun PreferencesScreen(
     viewModel: PreferencesViewModel = hiltViewModel(),
@@ -138,10 +138,9 @@ internal fun PreferencesScreen(
                         var showPolicyDialog by rememberSaveable { mutableStateOf(false) }
                         PreferenceClickableItem(
                             title = stringResource(StringsR.string.pref_title_fallback_policy),
-                            subtitle = stringResource(StringsR.string.pref_subtitle_fallback_policy)
-                        ) {
-                            showPolicyDialog = true
-                        }
+                            subtitle = stringResource(StringsR.string.pref_subtitle_fallback_policy),
+                            onItemClick = { showPolicyDialog = true }
+                        )
                         if (showPolicyDialog) {
                             FallbackPolicyDialog(
                                 fallbackPolicy = uiState.preferences.fallbackPolicy,
@@ -154,10 +153,9 @@ internal fun PreferencesScreen(
                         var showAudioSourceDialog by rememberSaveable { mutableStateOf(false) }
                         PreferenceClickableItem(
                             title = stringResource(StringsR.string.pref_title_audio_source),
-                            subtitle = stringResource(StringsR.string.pref_subtitle_audio_source)
-                        ) {
-                            showAudioSourceDialog = true
-                        }
+                            subtitle = stringResource(StringsR.string.pref_subtitle_audio_source),
+                            onItemClick = { showAudioSourceDialog = true }
+                        )
                         if (showAudioSourceDialog) {
                             AudioSourceDialog(
                                 defaultAudioCaptureMode = uiState.preferences.defaultAudioCaptureMode,
@@ -271,12 +269,17 @@ internal fun PreferencesScreen(
                             subtitle = requiredMusicServices.getEnumerationForSubtitle(limit = 3),
                             onItemClick = { showServicesDialog = true }
                         )
+                        val container = LocalWindowInfo.current.containerDpSize
+                        val dialogWidth = (container.width - 80.dp)
+                            .coerceIn(320.dp, 560.dp)
+                            .coerceAtMost(container.width)
+                        val dialogHeight = 640.dp
+                            .coerceAtMost(container.height)
                         if (showServicesDialog) {
                             RequiredServicesDialog(
                                 modifier = Modifier
-                                    .heightIn(min = 300.dp)
-                                    .fillMaxHeight(0.67f)
-                                ,
+                                    .widthIn(max = dialogWidth)
+                                    .heightIn(max = dialogHeight),
                                 requiredServices = requiredMusicServices,
                                 onRequiredServicesChanged = viewModel::setRequiredMusicServices,
                                 onDismissClick = { showServicesDialog = false }

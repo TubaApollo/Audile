@@ -1,6 +1,6 @@
 package com.mrsep.musicrecognizer.core.database.track
 
-import androidx.room.*
+import androidx.room3.*
 import com.mrsep.musicrecognizer.core.database.DatabaseUtils
 import com.mrsep.musicrecognizer.core.database.DatabaseUtils.eachDbChunk
 import com.mrsep.musicrecognizer.core.database.SQLSearchPattern
@@ -88,6 +88,10 @@ interface TrackDao {
 
     @Query("SELECT * FROM track WHERE id = :trackId")
     fun getTrackFlow(trackId: String): Flow<TrackEntity?>
+
+    @RewriteQueriesToDropUnusedColumns
+    @Query("SELECT * FROM track WHERE id = :trackId")
+    fun getTrackPreviewFlow(trackId: String): Flow<TrackPreviewTuple?>
 
     fun getPreviewsFlowByQuery(
         query: String,

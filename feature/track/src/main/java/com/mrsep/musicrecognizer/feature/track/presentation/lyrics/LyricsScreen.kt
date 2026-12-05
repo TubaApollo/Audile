@@ -16,8 +16,9 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Surface
-import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -53,8 +54,11 @@ import com.mrsep.musicrecognizer.core.ui.R as UiR
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun LyricsScreen(
+    route: LyricsRoute,
     onBackPressed: () -> Unit,
-    viewModel: LyricsViewModel = hiltViewModel()
+    viewModel: LyricsViewModel = hiltViewModel<LyricsViewModel, LyricsViewModel.Factory>(
+        creationCallback = { factory -> factory.create(route) },
+    ),
 ) {
     val screenUiState by viewModel.uiStateStream.collectAsStateWithLifecycle()
     when (val uiState = screenUiState) {
@@ -90,7 +94,10 @@ internal fun LyricsScreen(
 
         is LyricsUiState.Success -> {
             var showLyricsStyleSheet by rememberSaveable { mutableStateOf(false) }
-            val lyricsStyleSheetState = rememberModalBottomSheetState(true)
+            val lyricsStyleSheetState = rememberBottomSheetState(
+                initialValue = SheetValue.Hidden,
+                enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
+            )
             LaunchedEffect(uiState.isTrackViewed) {
                 if (!uiState.isTrackViewed) viewModel.setTrackAsViewed(uiState.trackId)
             }

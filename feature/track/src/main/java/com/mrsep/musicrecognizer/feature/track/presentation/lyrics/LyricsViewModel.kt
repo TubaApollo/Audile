@@ -1,7 +1,6 @@
 package com.mrsep.musicrecognizer.feature.track.presentation.lyrics
 
 import androidx.compose.runtime.Immutable
-import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.mrsep.musicrecognizer.core.domain.preferences.LyricsStyle
@@ -17,6 +16,9 @@ import com.mrsep.musicrecognizer.core.domain.track.TrackRepository
 import com.mrsep.musicrecognizer.core.domain.track.model.Lyrics
 import com.mrsep.musicrecognizer.core.domain.track.model.PlainLyrics
 import com.mrsep.musicrecognizer.core.domain.track.model.SyncedLyrics
+import dagger.assisted.Assisted
+import dagger.assisted.AssistedFactory
+import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -30,12 +32,11 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.transformLatest
 import kotlinx.coroutines.launch
 import java.time.Instant
-import javax.inject.Inject
 import kotlin.time.Duration
 
-@HiltViewModel
-internal class LyricsViewModel @Inject constructor(
-    savedStateHandle: SavedStateHandle,
+@HiltViewModel(assistedFactory = LyricsViewModel.Factory::class)
+internal class LyricsViewModel @AssistedInject constructor(
+    @Assisted route: LyricsRoute,
     private val trackRepository: TrackRepository,
     private val preferencesRepository: PreferencesRepository,
     trackMetadataFetchManager: TrackMetadataFetchManager,
@@ -45,12 +46,17 @@ internal class LyricsViewModel @Inject constructor(
     private val nowPlayingMonitor: NowPlayingMonitor,
 ) : ViewModel() {
 
-    private val args = LyricsScreen.Args(savedStateHandle)
+    private val trackId = route.trackId
 
-    private val trackFlow = if (args.trackId == NowPlayingMonitor.TRACK_ID) {
+    @AssistedFactory
+    interface Factory {
+        fun create(route: LyricsRoute): LyricsViewModel
+    }
+
+    private val trackFlow = if (trackId == NowPlayingMonitor.TRACK_ID) {
         nowPlayingMonitor.trackWithLyricsFlow
     } else {
-        trackRepository.getTrackFlow(args.trackId)
+        trackRepository.getTrackFlow(trackId)
     }
 
     private val lyricsLinesFlow = trackFlow
@@ -99,7 +105,7 @@ internal class LyricsViewModel @Inject constructor(
     val uiStateStream = combine(
         flow = trackFlow,
         flow2 = preferencesRepository.userPreferencesFlow,
-        flow3 = trackMetadataFetchManager.isLyricsFetcherRunning(args.trackId),
+        flow3 = trackMetadataFetchManager.isLyricsFetcherRunning(trackId),
         flow4 = romajiFlow,
         flow5 = translationFlow,
     ) { track, preferences, isLyricsFetcherRunning, romaji, translation ->
