@@ -43,31 +43,16 @@ internal class DefaultSoundSource(
         try {
             val oneSecBuffer = params.audioFormat.sampleRate * params.bytesPerFrame
             val realBuffer = (params.minBufferSize * 10).coerceAtLeast(oneSecBuffer)
-            val audioRecordBuilder = AudioRecord.Builder()
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                audioRecordBuilder.setContext(appContext)
-            }
-            if (mediaProjection == null) {
-                audioRecordBuilder.setAudioSource(DEFAULT_AUDIO_SOURCE)
+            val audioRecord = if (mediaProjection == null) {
+                startPreferredMicrophoneRecord(params, realBuffer)
+                    ?: createAudioRecord(params, realBuffer, DEFAULT_AUDIO_SOURCE)
             } else {
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                    val captureConfig = AudioPlaybackCaptureConfiguration.Builder(mediaProjection)
-                        .addMatchingUsage(AudioAttributes.USAGE_MEDIA)
-                        .addMatchingUsage(AudioAttributes.USAGE_GAME)
-                        .addMatchingUsage(AudioAttributes.USAGE_UNKNOWN)
-                        .build()
-                    audioRecordBuilder.setAudioPlaybackCaptureConfig(captureConfig)
-                } else {
-                    error("AudioPlaybackCapture API is available on Android 10+")
-                }
+                createAudioRecord(params, realBuffer, DEFAULT_AUDIO_SOURCE)
             }
-            @SuppressLint("MissingPermission")
-            val audioRecord = audioRecordBuilder
-                .setAudioFormat(params.audioFormat)
-                .setBufferSizeInBytes(realBuffer)
-                .build()
             audioRecordRef = audioRecord
-            audioRecord.startRecording()
+            if (audioRecord.recordingState != AudioRecord.RECORDSTATE_RECORDING) {
+                audioRecord.startRecording()
+            }
             check(audioRecord.recordingState == AudioRecord.RECORDSTATE_RECORDING) {
                 "AudioRecord cant start recording, is audio input captured by another app?"
             }
@@ -134,7 +119,61 @@ internal class DefaultSoundSource(
         )
 
 
+    // Returns a record that is already recording, or null if none of the preferred sources works
+    private fun startPreferredMicrophoneRecord(config: SoundSourceConfig, bufferSize: Int): AudioRecord? {
+        for (recorderSource in PREFERRED_MICROPHONE_SOURCES) {
+            var audioRecord: AudioRecord? = null
+            try {
+                audioRecord = createAudioRecord(config, bufferSize, recorderSource)
+                audioRecord.startRecording()
+                if (audioRecord.recordingState == AudioRecord.RECORDSTATE_RECORDING) {
+                    Log.d(TAG, "Using microphone audio source $recorderSource")
+                    return audioRecord
+                }
+            } catch (e: Exception) {
+                Log.w(TAG, "Microphone audio source $recorderSource is not available", e)
+            }
+            audioRecord?.release()
+        }
+        return null
+    }
+
+    // The recorder source is only used for microphone recording
+    @SuppressLint("MissingPermission")
+    private fun createAudioRecord(
+        config: SoundSourceConfig,
+        bufferSize: Int,
+        recorderSource: Int,
+    ): AudioRecord {
+        val audioRecordBuilder = AudioRecord.Builder()
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            audioRecordBuilder.setContext(appContext)
+        }
+        if (mediaProjection == null) {
+            audioRecordBuilder.setAudioSource(recorderSource)
+        } else {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                val captureConfig = AudioPlaybackCaptureConfiguration.Builder(mediaProjection)
+                    .addMatchingUsage(AudioAttributes.USAGE_MEDIA)
+                    .addMatchingUsage(AudioAttributes.USAGE_GAME)
+                    .addMatchingUsage(AudioAttributes.USAGE_UNKNOWN)
+                    .build()
+                audioRecordBuilder.setAudioPlaybackCaptureConfig(captureConfig)
+            } else {
+                error("AudioPlaybackCapture API is available on Android 10+")
+            }
+        }
+        return audioRecordBuilder
+            .setAudioFormat(config.audioFormat)
+            .setBufferSizeInBytes(bufferSize)
+            .build()
+    }
+
     companion object {
+        // The default source runs noise suppression and gain control on many devices. They are
+        // tuned for speech and treat background music as noise, so prefer the source that
+        // requires both to be off while keeping the usual microphone gain
+        private val PREFERRED_MICROPHONE_SOURCES = listOf(MediaRecorder.AudioSource.VOICE_RECOGNITION)
         private const val DEFAULT_AUDIO_SOURCE = MediaRecorder.AudioSource.MIC
         private const val RECORDER_SHARING_TIMEOUT_MS = 0L
     }
