@@ -37,12 +37,15 @@ internal class ShazamRecognitionService @Inject constructor(
     private val signatureGenerator: ShazamSignatureGenerator,
 ) : BaseRemoteRecognitionService(ioDispatcher) {
 
+    // A longer sample gives the server more matching peaks against the same amount of noise,
+    // so let the first step grow up to the longest sample the signature covers before starting
+    // over, and keep the fallback recording as long as that sample
     override val recordingScheme = RecordingScheme(
         steps = listOf(
-            RecordingScheme.Step(recordings = listOf(3.seconds, 6.seconds)),
-            RecordingScheme.Step(recordings = listOf(3.seconds, 6.seconds, 9.seconds)),
+            RecordingScheme.Step(recordings = listOf(3.seconds, 6.seconds, 9.seconds, 12.seconds)),
+            RecordingScheme.Step(recordings = listOf(6.seconds, 12.seconds)),
         ),
-        fallback = 10.seconds,
+        fallback = SAMPLE_DURATION_LIMIT,
         encodeSteps = false,
     )
 
