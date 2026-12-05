@@ -4,10 +4,12 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExposedDropdownMenu
 import androidx.compose.material3.ExposedDropdownMenuAnchorType
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
@@ -48,7 +50,7 @@ internal fun LyricsTranslationDialog(
     onSaveClick: (LyricsTranslationConfig) -> Unit,
     onDismissClick: () -> Unit,
 ) {
-    var apiKey by rememberSaveable { mutableStateOf(config.apiKey) }
+    val apiKeyState = rememberTextFieldState(config.apiKey)
     var model by rememberSaveable { mutableStateOf(config.model) }
     var language by rememberSaveable { mutableStateOf(config.language) }
     val systemLanguageTitle = stringResource(StringsR.string.lyrics_translation_system_language)
@@ -62,7 +64,15 @@ internal fun LyricsTranslationDialog(
         },
         confirmButton = {
             TextButton(
-                onClick = { onSaveClick(LyricsTranslationConfig(apiKey.trim(), model, language)) }
+                onClick = {
+                    onSaveClick(
+                        LyricsTranslationConfig(
+                            apiKey = apiKeyState.text.toString().trim(),
+                            model = model,
+                            language = language,
+                        )
+                    )
+                }
             ) {
                 Text(text = stringResource(StringsR.string.save))
             }
@@ -79,8 +89,7 @@ internal fun LyricsTranslationDialog(
             ) {
                 Text(text = stringResource(StringsR.string.lyrics_translation_dialog_message))
                 PasswordInputField(
-                    value = apiKey,
-                    onValueChange = { apiKey = it },
+                    state = apiKeyState,
                     label = stringResource(StringsR.string.claude_api_key),
                     modifier = Modifier.fillMaxWidth()
                 )
