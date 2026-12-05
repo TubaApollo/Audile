@@ -36,7 +36,7 @@ jobs:
         run: rustup toolchain install
 
       - name: Run unit tests
-        run: ./gradlew :core:metadata:testDebugUnitTest
+        run: ./gradlew :core:metadata:testDebugUnitTest :core:audio:testDebugUnitTest
 
       - name: Build debug and unsigned release APKs
         run: ./gradlew assembleDebug assembleRelease

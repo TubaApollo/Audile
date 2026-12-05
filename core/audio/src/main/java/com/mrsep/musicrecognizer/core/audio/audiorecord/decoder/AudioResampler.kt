@@ -1,9 +1,11 @@
 package com.mrsep.musicrecognizer.core.audio.audiorecord.decoder
 
+import android.media.AudioFormat
 import androidx.annotation.OptIn
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.common.audio.AudioProcessor
 import androidx.media3.common.audio.SonicAudioProcessor
+import com.mrsep.musicrecognizer.core.audio.audiorecord.soundsource.toShortArray
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
@@ -18,6 +20,33 @@ class AudioResampler {
         outputSampleRate: Int
     ): Result<DecodedAudio> = withContext(Dispatchers.Default) {
         if (decodedAudio.sampleRate == outputSampleRate) return@withContext Result.success(decodedAudio)
+        // Sonic interpolates linearly without band-limiting, which folds the content above
+        // the new Nyquist frequency back into the kept band, so use it only as a last resort
+        if (decodedAudio.pcmEncoding == AudioFormat.ENCODING_PCM_16BIT &&
+            SincResampler.isSupported(decodedAudio.sampleRate, outputSampleRate)
+        ) {
+            return@withContext try {
+                val resampled = SincResampler.resample(
+                    input = decodedAudio.data.toShortArray(),
+                    channelCount = decodedAudio.channelCount,
+                    inputSampleRate = decodedAudio.sampleRate,
+                    outputSampleRate = outputSampleRate,
+                )
+                val resampledData = ByteBuffer.allocate(resampled.size * Short.SIZE_BYTES)
+                    .order(ByteOrder.nativeOrder())
+                    .apply { asShortBuffer().put(resampled) }
+                    .array()
+                Result.success(DecodedAudio(
+                    data = resampledData,
+                    channelCount = decodedAudio.channelCount,
+                    sampleRate = outputSampleRate,
+                    pcmEncoding = decodedAudio.pcmEncoding,
+                ))
+            } catch (e: Exception) {
+                ensureActive()
+                Result.failure(e)
+            }
+        }
         var sonicRef: AudioProcessor? = null
         try {
             val sonic: AudioProcessor = SonicAudioProcessor().apply {
